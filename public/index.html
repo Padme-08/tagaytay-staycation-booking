@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tagaytay Haven Staycations — Easy Booking System</title>
+  <!-- Google Fonts: Inter & Playfair Display for warm, ultra-legible typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              900: '#143326',
+              800: '#1B4332',
+              700: '#2D6A4F',
+              100: '#E8F3EE',
+            },
+            cream: '#FAF8F5',
+            terracotta: {
+              600: '#D97706',
+              700: '#B45309',
+              100: '#FEF3C7',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Base accessibility: minimum 17px readable body text for all ages */
+    html {
+      font-size: 17px;
+      scroll-behavior: smooth;
+    }
+    body {
+      background-color: #FAF8F5;
+      color: #1F2937;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Smooth Ken Burns slow zoom & pan motion for Tagaytay Hero Backdrop */
+    @keyframes tagaytayKenBurns {
+      0% {
+        transform: scale(1) translate(0%, 0%);
+      }
+      50% {
+        transform: scale(1.12) translate(-1.5%, -1%);
+      }
+      100% {
+        transform: scale(1) translate(0%, 0%);
+      }
+    }
+    .animate-tagaytay-motion {
+      animation: tagaytayKenBurns 26s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    /* Subtle drifting Tagaytay highland fog/mist effect */
+    @keyframes mistDrift {
+      0% {
+        transform: translateX(-8%) translateY(0);
+        opacity: 0.25;
+      }
+      50% {
+        transform: translateX(8%) translateY(-6px);
+        opacity: 0.45;
+      }
+      100% {
+        transform: translateX(-8%) translateY(0);
+        opacity: 0.25;
+      }
+    }
+    .animate-mist {
+      animation: mistDrift 18s ease-in-out infinite;
+    }
+
+    /* High-visibility focus rings for keyboard & senior accessibility */
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid #D97706;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-forest-800 selection:text-white">
+
+  <!-- Toast Notification Banner (Replaces alert() for clean UX) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 max-w-md w-full px-4 pointer-events-none"></div>
+
+  <!-- Top Navigation & Role Switcher Bar -->
+  <header id="main-header" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="handleBrandLogoClick()">
+        <div class="w-11 h-11 rounded-2xl bg-forest-800 text-white flex items-center justify-center shadow-md shrink-0">
+          <!-- Pine & Lake SVG Icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L4 14h5l-3 6h12l-3-6h5L12 3z" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-serif text-xl sm:text-2xl font-bold text-forest-800 block leading-tight">Tagaytay Haven</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 block">Staycation Booking Portal</span>
+        </div>
+      </div>
+
+      <!-- Easy-to-Tap Navigation & Role Switcher -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Guest Navigation Links -->
+        <nav id="guest-nav" class="flex items-center gap-2">
+          <button id="btn-units-rates" onclick="scrollToSection('units-section')" class="px-4 py-2.5 rounded-xl font-semibold text-stone-700 hover:bg-stone-100 transition">
+            Units & Rates
+          </button>
+          <button id="btn-my-bookings" onclick="openMyBookings()" class="hidden relative px-4 py-2.5 rounded-xl font-semibold text-forest-800 bg-forest-100 hover:bg-forest-800 hover:text-white transition flex items-center gap-2">
+            <span>My Bookings</span>
+            <span id="guest-booking-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-terracotta-600 text-white">0</span>
+          </button>
+        </nav>
+
+        <!-- Mode Switcher (Kept hidden so Guest only sees Guest View and Admin only sees Admin View) -->
+        <div id="role-switcher-box" class="hidden flex items-center bg-stone-100 p-1 rounded-2xl border border-stone-200">
+          <button id="btn-role-guest" onclick="switchView('guest')" class="px-3.5 py-2 rounded-xl text-sm font-bold transition bg-forest-800 text-white shadow-sm">
+            Guest View
+          </button>
+          <button id="btn-role-admin" onclick="switchView('admin')" class="px-3.5 py-2 rounded-xl text-sm font-bold transition text-stone-700 hover:text-forest-800 flex items-center gap-1.5">
+            <span>Admin Host</span>
+            <span id="admin-pending-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-terracotta-600 text-white">0</span>
+          </button>
+        </div>
+
+        <!-- Account Sign In / Sign Out Button -->
+        <button onclick="openFullLoginPage('signin', 'guest')" id="auth-status-btn" class="px-4 py-2.5 rounded-xl border-2 border-forest-800 text-forest-800 font-bold text-sm hover:bg-forest-800 hover:text-white transition">
+          Log In / Sign Up
+        </button>
+        <button onclick="handleSupabaseSignOut()" id="header-signout-btn" class="hidden px-3.5 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold text-xs transition">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- FULL-SCREEN LOGIN / CREATE ACCOUNT / FORGOT PASSWORD PAGE               -->
+  <!-- ===================================================================== -->
+  <section id="full-login-page" class="hidden relative flex-1 min-h-screen overflow-hidden flex items-center justify-center p-4 sm:p-8">
+    <!-- Moving Tagaytay Scenic Backdrop (Ken Burns Effect) -->
+    <div class="absolute inset-0 z-0 overflow-hidden bg-forest-900">
+      <img
+        src="https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=1920&q=85"
+        onerror="this.src='https://placehold.co/1920x1080/1B4332/FAF8F5?text=Scenic+Tagaytay+Highlands+View'"
+        alt="Scenic misty mountain lake view in Tagaytay"
+        class="w-full h-full object-cover animate-tagaytay-motion opacity-85"
+      />
+      <div class="absolute inset-0 bg-gradient-to-b from-forest-900/75 via-forest-900/55 to-forest-900/85"></div>
+      <div class="animate-mist pointer-events-none absolute -bottom-10 left-0 right-0 h-48 bg-gradient-to-t from-white/25 to-transparent blur-2xl"></div>
+    </div>
+
+    <!-- Centered Full-Screen Auth Card -->
+    <div class="relative z-10 w-full max-w-lg bg-white/95 backdrop-blur-lg rounded-3xl shadow-2xl border border-stone-200 p-6 sm:p-8 my-auto">
+      <div class="flex items-center justify-between gap-2 mb-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-terracotta-700 block">Tagaytay Haven Staycations</span>
+          <h1 id="full-auth-heading" class="font-serif text-3xl font-bold text-forest-900 mt-0.5">Welcome Back</h1>
+        </div>
+        <button type="button" onclick="returnToLimitedGuestMode()" class="px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 font-bold text-xs">
+          ← Guest Preview
+        </button>
+      </div>
+
+      <!-- Mode Switcher: Sign In / Create Account / Forgot Password -->
+      <div class="grid grid-cols-3 gap-2 bg-stone-100 p-1 rounded-2xl border border-stone-200 mb-5 text-xs sm:text-sm font-bold">
+        <button type="button" id="tab-mode-signin" onclick="setAuthPageMode('signin')" class="py-2.5 rounded-xl bg-forest-800 text-white shadow transition">
+          Log In
+        </button>
+        <button type="button" id="tab-mode-signup" onclick="setAuthPageMode('signup')" class="py-2.5 rounded-xl text-stone-700 hover:text-forest-900 transition">
+          Create Account
+        </button>
+        <button type="button" id="tab-mode-forgot" onclick="setAuthPageMode('forgot')" class="py-2.5 rounded-xl text-stone-700 hover:text-forest-900 transition">
+          Forgot Password
+        </button>
+      </div>
+
+      <!-- Separate Login Type Selector (User vs Admin) when signing in -->
+      <div id="login-portal-selector" class="mb-5">
+        <label class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">Log In As:</label>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" id="portal-btn-user" onclick="setLoginPortal('guest')" class="p-3 rounded-2xl border-2 border-forest-800 bg-forest-100/70 text-left transition">
+            <span class="font-bold text-forest-900 text-sm block">Guest / User</span>
+            <span class="text-xs text-stone-600">Book units & upload receipts</span>
+          </button>
+          <button type="button" id="portal-btn-admin" onclick="setLoginPortal('admin')" class="p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-terracotta-600 text-left transition">
+            <span class="font-bold text-stone-900 text-sm block">Admin Host</span>
+            <span class="text-xs text-stone-600">Manage bookings & photos</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="full-auth-form" onsubmit="handleFullAuthSubmit(event)" class="space-y-4">
+        <div id="full-signup-fields" class="hidden space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-stone-700 mb-1">Full Name *</label>
+            <input type="text" id="full-auth-name" placeholder="Maria Santos" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-stone-700 mb-1">Mobile Number (GCash / Viber)</label>
+            <input type="tel" id="full-auth-phone" placeholder="0917 555 0192" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-stone-700 mb-1">Email Address *</label>
+          <input type="email" id="full-auth-email" required placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold" />
+        </div>
+
+        <div id="full-password-group">
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-sm font-bold text-stone-700">Password *</label>
+            <button type="button" onclick="setAuthPageMode('forgot')" class="text-xs font-bold text-terracotta-700 hover:underline">
+              Forgot Password?
+            </button>
+          </div>
+          <input type="password" id="full-auth-password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold" />
+        </div>
+
+        <button type="submit" id="full-auth-submit" class="w-full py-4 px-6 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-bold text-lg shadow-lg transition">
+          Log In as Guest
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- GUEST EXPERIENCE VIEW                                                 -->
+  <!-- ===================================================================== -->
+  <main id="guest-view" class="flex-1">
+
+    <!-- 1. SCENIC MOTION TAGAYTAY HERO & QUICK AVAILABILITY CHECKER -->
+    <section class="relative overflow-hidden min-h-[560px] lg:min-h-[620px] flex items-center">
+      <!-- Moving Tagaytay Scenic Backdrop (Ken Burns Effect) -->
+      <div class="absolute inset-0 z-0 overflow-hidden bg-forest-900">
+        <img
+          src="https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=1920&q=85"
+          onerror="this.src='https://placehold.co/1920x1080/1B4332/FAF8F5?text=Scenic+Tagaytay+Highlands+View'"
+          alt="Scenic misty mountain lake view in Tagaytay"
+          class="w-full h-full object-cover animate-tagaytay-motion opacity-85"
+        />
+        <!-- Layered Highland Mist & Contrast Gradient -->
+        <div class="absolute inset-0 bg-gradient-to-b from-forest-900/75 via-forest-900/50 to-cream"></div>
+        <div class="animate-mist pointer-events-none absolute -bottom-10 left-0 right-0 h-48 bg-gradient-to-t from-white/30 to-transparent blur-2xl"></div>
+      </div>
+
+      <!-- Hero Content Container -->
+      <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
+        <div class="max-w-3xl text-white mb-8">
+          <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-sm font-semibold mb-4">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Live Availability • Instant GCash & Bank Upload
+          </span>
+          <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight drop-shadow-sm">
+            Cool Breeze, Taal Views, & Effortless Staycations.
+          </h1>
+          <p class="mt-4 text-lg sm:text-xl text-stone-100 font-medium leading-relaxed max-w-2xl">
+            No more waiting for social media replies. Check open dates, view real unit photos, request a gaming console or extra bed, and book in 3 simple steps.
+          </p>
+        </div>
+
+        <!-- Senior-Friendly Glassmorphic Quick Availability & Sign-In Bar -->
+        <div class="bg-white/95 backdrop-blur-lg rounded-3xl shadow-2xl border border-stone-200 p-5 sm:p-7">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div>
+              <label for="filter-checkin" class="block text-sm font-bold text-stone-700 mb-1.5">Check-In Date</label>
+              <input type="date" id="filter-checkin" class="w-full px-4 py-3.5 rounded-2xl border-2 border-stone-300 text-stone-900 font-semibold bg-white focus:border-forest-800" />
+            </div>
+            <div>
+              <label for="filter-checkout" class="block text-sm font-bold text-stone-700 mb-1.5">Check-Out Date</label>
+              <input type="date" id="filter-checkout" class="w-full px-4 py-3.5 rounded-2xl border-2 border-stone-300 text-stone-900 font-semibold bg-white focus:border-forest-800" />
+            </div>
+            <div>
+              <label for="filter-pax" class="block text-sm font-bold text-stone-700 mb-1.5">Number of Guests</label>
+              <select id="filter-pax" class="w-full px-4 py-3.5 rounded-2xl border-2 border-stone-300 text-stone-900 font-semibold bg-white focus:border-forest-800">
+                <option value="1">1 Guest</option>
+                <option value="2" selected>2 Guests (Couple / Duo)</option>
+                <option value="3">3 Guests</option>
+                <option value="4">4 Guests (Family / Barkada)</option>
+                <option value="6">5–6 Guests</option>
+              </select>
+            </div>
+            <div>
+              <button onclick="applyAvailabilityFilter()" class="w-full py-4 px-6 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-bold text-lg shadow-lg transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                </svg>
+                <span>Check Open Units</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Helpful Bar for First-Time / Older Users -->
+          <div class="mt-4 pt-4 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3 text-sm text-stone-600">
+            <div class="flex flex-wrap items-center gap-4">
+              <span class="font-semibold text-forest-800">✓ Standard Schedule: 2:00 PM Check-In / 12:00 NN Check-Out</span>
+              <span>✓ Add-ons available (PS5 / Switch, Extra Mattress)</span>
+            </div>
+            <button id="hero-admin-login-link" onclick="openFullLoginPage('signin', 'admin')" class="font-bold text-terracotta-700 hover:underline">
+              Sign In as Admin Host →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SIMPLE 3-STEP HOW IT WORKS STRIP -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-stone-200 flex items-start gap-4 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-forest-100 text-forest-800 font-extrabold flex items-center justify-center shrink-0">1</div>
+          <div>
+            <h2 class="font-bold text-stone-900">Pick Dates & Unit</h2>
+            <p class="text-sm text-stone-600 mt-0.5">See exact rates, photos, pax limits, and included TV/Wi-Fi details.</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-stone-200 flex items-start gap-4 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-forest-100 text-forest-800 font-extrabold flex items-center justify-center shrink-0">2</div>
+          <div>
+            <h2 class="font-bold text-stone-900">Request Extras & Upload Receipt</h2>
+            <p class="text-sm text-stone-600 mt-0.5">Ask for a gaming console or extra bed, pay via GCash/Bank, and upload screenshot.</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-stone-200 flex items-start gap-4 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-forest-100 text-forest-800 font-extrabold flex items-center justify-center shrink-0">3</div>
+          <div>
+            <h2 class="font-bold text-stone-900">Get Host Confirmation</h2>
+            <p class="text-sm text-stone-600 mt-0.5">Track approval & host replies on your requested items inside "My Bookings".</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. AVAILABLE STAYCATION UNITS CATALOG -->
+    <section id="units-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-sm font-bold uppercase tracking-wider text-terracotta-700">Curated Tagaytay Stays</span>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-forest-900 mt-1">Choose Your Staycation Unit</h2>
+          <p id="availability-summary-text" class="text-stone-600 mt-1">Guest Mode Preview: Showing limited sample units. Sign in to book or view full catalog.</p>
+        </div>
+        <button onclick="resetFilters()" class="px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-700 font-semibold hover:bg-stone-100 transition text-sm">
+          Refresh Preview
+        </button>
+      </div>
+
+      <!-- Units Grid -->
+      <div id="units-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Dynamically populated by JavaScript -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- ADMIN HOST DASHBOARD VIEW                                             -->
+  <!-- ===================================================================== -->
+  <main id="admin-view" class="hidden flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    <div class="bg-forest-900 text-white rounded-3xl p-6 sm:p-8 mb-8 shadow-lg flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span class="inline-block px-3 py-1 rounded-full bg-terracotta-600 text-xs font-bold uppercase tracking-wider mb-2">Owner & Staff Control Panel</span>
+        <h1 class="font-serif text-3xl sm:text-4xl font-bold">Tagaytay Haven Host Dashboard</h1>
+        <p class="text-stone-200 mt-1">Verify GCash/Bank receipts, reply to guest item requests, and organize unit photos without digging through your phone gallery.</p>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="switchAdminTab('bookings')" id="tab-admin-bookings" class="px-5 py-3 rounded-2xl font-bold bg-white text-forest-900 shadow transition">
+          Bookings & Receipts
+        </button>
+        <button onclick="switchAdminTab('units')" id="tab-admin-units" class="px-5 py-3 rounded-2xl font-bold bg-forest-800 text-white border border-forest-700 hover:bg-forest-700 transition">
+          Units & Photos
+        </button>
+      </div>
+    </div>
+
+    <!-- ADMIN TAB 1: BOOKING APPROVALS, PAYMENT RECEIPTS & ITEM REQUEST CHAT -->
+    <section id="admin-bookings-panel" class="space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-bold text-stone-900">Guest Reservations & Payment Verification</h2>
+        <span class="text-sm text-stone-600 font-medium">Tip: Verify receipt screenshot before approving dates.</span>
+      </div>
+      <div id="admin-bookings-list" class="space-y-6">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+    <!-- ADMIN TAB 2: ADD UNIT & ORGANIZE UNIT PHOTOS -->
+    <section id="admin-units-panel" class="hidden space-y-10">
+      <div class="bg-white rounded-3xl border border-stone-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-2xl font-bold text-forest-900 mb-1">Add a New Staycation Unit</h2>
+        <p class="text-stone-600 text-sm mb-6">Specify capacity, appliances (TV, Wi-Fi, Kitchen), rates, and photos so guests see accurate details immediately.</p>
+
+        <form id="add-unit-form" onsubmit="handleAddUnit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-sm font-bold text-stone-700 mb-1">Unit Name *</label>
+            <input type="text" id="new-unit-name" required placeholder="e.g., Wind Residences Tower 2 Sky Loft" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 focus:border-forest-800" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-stone-700 mb-1">Location / Tower *</label>
+            <input type="text" id="new-unit-location" required placeholder="e.g., Tagaytay-Nasugbu Hwy, near Sky Ranch" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 focus:border-forest-800" />
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-stone-700 mb-1">Max Pax *</label>
+              <input type="number" id="new-unit-pax" required min="1" max="15" value="2" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 focus:border-forest-800" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-stone-700 mb-1">Rate / Night (₱) *</label>
+              <input type="number" id="new-unit-price" required min="500" step="100" value="2800" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 focus:border-forest-800" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-stone-700 mb-1">Check-In & Check-Out Schedule *</label>
+            <input type="text" id="new-unit-schedule" required value="2:00 PM Check-In • 12:00 NN Check-Out" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 focus:border-forest-800" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm font-bold text-stone-700 mb-2">Included Unit Features & Appliances</label>
+            <div class="flex flex-wrap gap-3" id="new-unit-amenities-box">
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-300 bg-stone-50 cursor-pointer font-medium">
+                <input type="checkbox" value="55&quot; Smart TV + Netflix" checked class="w-4 h-4 accent-forest-800" /> 55" Smart TV + Netflix
+              </label>
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-300 bg-stone-50 cursor-pointer font-medium">
+                <input type="checkbox" value="High-Speed Fiber Wi-Fi" checked class="w-4 h-4 accent-forest-800" /> High-Speed Fiber Wi-Fi
+              </label>
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-300 bg-stone-50 cursor-pointer font-medium">
+                <input type="checkbox" value="Taal View Balcony" checked class="w-4 h-4 accent-forest-800" /> Taal View Balcony
+              </label>
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-300 bg-stone-50 cursor-pointer font-medium">
+                <input type="checkbox" value="Complete Kitchenette" class="w-4 h-4 accent-forest-800" /> Complete Kitchenette
+              </label>
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-300 bg-stone-50 cursor-pointer font-medium">
+                <input type="checkbox" value="Split-Type Aircon" checked class="w-4 h-4 accent-forest-800" /> Split-Type Aircon
+              </label>
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-300 bg-stone-50 cursor-pointer font-medium">
+                <input type="checkbox" value="Hot & Cold Shower" checked class="w-4 h-4 accent-forest-800" /> Hot & Cold Shower
+              </label>
+            </div>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm font-bold text-stone-700 mb-1">Unit Description *</label>
+            <textarea id="new-unit-desc" rows="2" required placeholder="Describe the bed setup, view, and cozy vibe..." class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 focus:border-forest-800"></textarea>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm font-bold text-stone-700 mb-1">Cover Photo URL or File (leave default scenic condo photo if none)</label>
+            <input type="url" id="new-unit-photo" value="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 focus:border-forest-800" />
+            <input type="file" id="new-unit-photo-file" accept="image/*" class="mt-2 block w-full text-sm text-stone-600" />
+          </div>
+          <div class="md:col-span-2 flex justify-end">
+            <button type="submit" class="px-7 py-4 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-bold text-lg shadow-md transition">
+              + Publish Unit to Guest Catalog
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div>
+        <h2 class="text-2xl font-bold text-forest-900 mb-4">Organize Unit Photos & Details</h2>
+        <div id="admin-units-organizer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: BOOKING & GCASH/BANK RECEIPT UPLOAD FLOW                     -->
+  <!-- ===================================================================== -->
+  <div id="booking-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-stone-200 overflow-hidden my-auto">
+      <div class="bg-forest-800 text-white px-6 py-5 flex items-center justify-between">
+        <div>
+          <span id="booking-step-label" class="text-xs font-bold uppercase tracking-wider text-amber-300">Step 1 of 2 • Stay & Add-On Requests</span>
+          <h3 id="booking-modal-title" class="font-serif text-2xl font-bold mt-0.5">Book Taal Mist Loft</h3>
+        </div>
+        <button onclick="closeBookingModal()" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold text-xl" aria-label="Close modal">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-6 sm:p-7 max-h-[82vh] overflow-y-auto">
+        <div id="booking-step-1" class="space-y-5">
+          <div class="bg-cream p-4 rounded-2xl border border-stone-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span id="modal-unit-schedule" class="text-sm font-bold text-forest-800 block">2:00 PM Check-In • 12:00 NN Check-Out</span>
+              <span id="modal-unit-pax-info" class="text-xs text-stone-600">Good for up to 2 Pax • Smart TV + Netflix included</span>
+            </div>
+            <div class="text-right">
+              <span id="modal-unit-rate" class="text-xl font-extrabold text-forest-900">₱2,900</span>
+              <span class="text-xs text-stone-500 block">per night</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-stone-700 mb-1">Check-In Date *</label>
+              <input type="date" id="modal-checkin" onchange="recalculateBookingTotal()" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-stone-700 mb-1">Check-Out Date *</label>
+              <input type="date" id="modal-checkout" onchange="recalculateBookingTotal()" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-stone-700 mb-1">Guest Full Name *</label>
+              <input type="text" id="modal-guest-name" value="Maria Santos" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-stone-700 mb-1">Mobile Number (SMS/Viber) *</label>
+              <input type="tel" id="modal-guest-phone" value="0917 555 0192" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-stone-800 mb-2">Request Optional Add-Ons (Host will confirm availability)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="flex items-center justify-between p-3.5 rounded-2xl border-2 border-stone-200 hover:border-forest-700 cursor-pointer">
+                <span class="flex items-center gap-2.5 font-semibold text-sm">
+                  <input type="checkbox" class="addon-checkbox w-5 h-5 accent-forest-800" data-code="gaming_console" data-name="Gaming Console (PS5 / Switch)" data-price="500" onchange="recalculateBookingTotal()" />
+                  <span>Gaming Console (PS5/Switch)</span>
+                </span>
+                <span class="text-xs font-bold text-terracotta-700">+₱500</span>
+              </label>
+              <label class="flex items-center justify-between p-3.5 rounded-2xl border-2 border-stone-200 hover:border-forest-700 cursor-pointer">
+                <span class="flex items-center gap-2.5 font-semibold text-sm">
+                  <input type="checkbox" class="addon-checkbox w-5 h-5 accent-forest-800" data-code="extra_mattress" data-name="Extra Foldable Mattress" data-price="350" onchange="recalculateBookingTotal()" />
+                  <span>Extra Foldable Mattress</span>
+                </span>
+                <span class="text-xs font-bold text-terracotta-700">+₱350</span>
+              </label>
+              <label class="flex items-center justify-between p-3.5 rounded-2xl border-2 border-stone-200 hover:border-forest-700 cursor-pointer">
+                <span class="flex items-center gap-2.5 font-semibold text-sm">
+                  <input type="checkbox" class="addon-checkbox w-5 h-5 accent-forest-800" data-code="board_games" data-name="Board Games & Karaoke Mic" data-price="250" onchange="recalculateBookingTotal()" />
+                  <span>Board Games & Karaoke Mic</span>
+                </span>
+                <span class="text-xs font-bold text-terracotta-700">+₱250</span>
+              </label>
+              <label class="flex items-center justify-between p-3.5 rounded-2xl border-2 border-stone-200 hover:border-forest-700 cursor-pointer">
+                <span class="flex items-center gap-2.5 font-semibold text-sm">
+                  <input type="checkbox" class="addon-checkbox w-5 h-5 accent-forest-800" data-code="late_checkout" data-name="Early Check-in (12:00 NN)" data-price="300" onchange="recalculateBookingTotal()" />
+                  <span>Early Check-In (12:00 NN)</span>
+                </span>
+                <span class="text-xs font-bold text-terracotta-700">+₱300</span>
+              </label>
+            </div>
+            <div class="mt-3">
+              <label class="block text-xs font-bold text-stone-600 mb-1">Special Request or Note to Host (Optional)</label>
+              <input type="text" id="modal-custom-request" placeholder="e.g., Celebrating anniversary, or asking if NBA 2K is installed..." class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 text-sm" />
+            </div>
+          </div>
+
+          <div class="bg-forest-100/70 rounded-2xl p-4 border border-forest-800/20 flex items-center justify-between">
+            <div>
+              <span id="modal-nights-summary" class="text-sm font-semibold text-stone-700 block">1 Night Stay + ₱0 Add-ons</span>
+              <span class="text-xs text-stone-500">50% Reservation Deposit or Full Payment accepted</span>
+            </div>
+            <div class="text-right">
+              <span class="text-xs font-bold uppercase text-forest-800 block">Total Amount</span>
+              <span id="modal-total-amount" class="text-2xl font-extrabold text-forest-900">₱2,900</span>
+            </div>
+          </div>
+
+          <button onclick="goToPaymentStep()" class="w-full py-4 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-bold text-lg shadow-lg transition">
+            Proceed to GCash / Bank Payment →
+          </button>
+        </div>
+
+        <div id="booking-step-2" class="hidden space-y-5">
+          <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-sm text-amber-950">
+            <strong>Important:</strong> Send your payment to our official account below, then upload a clear screenshot of your receipt so our host can verify and lock your dates.
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl border-2 border-blue-600 bg-blue-50/60">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-extrabold">GCash Express</span>
+                <button type="button" onclick="copyText('09178884321')" class="text-xs font-bold text-blue-700 underline">Copy Number</button>
+              </div>
+              <p class="font-extrabold text-lg text-stone-900">0917 888 4321</p>
+              <p class="text-xs font-semibold text-stone-600">Account Name: TAGAYTAY HAVEN STAYCATIONS</p>
+            </div>
+
+            <div class="p-4 rounded-2xl border-2 border-red-700 bg-red-50/50">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-1 rounded-lg bg-red-700 text-white text-xs font-extrabold">BPI / InstaPay</span>
+                <button type="button" onclick="copyText('3089112456')" class="text-xs font-bold text-red-700 underline">Copy Account</button>
+              </div>
+              <p class="font-extrabold text-lg text-stone-900">3089-1124-56</p>
+              <p class="text-xs font-semibold text-stone-600">Account Name: MARIA CLARA REYES (Owner)</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-stone-700 mb-1">Payment Method Used *</label>
+              <select id="payment-method" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold bg-white">
+                <option value="GCash">GCash</option>
+                <option value="BPI Bank Transfer">BPI Bank Transfer</option>
+                <option value="BDO / QR Ph">BDO / QR Ph</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-stone-700 mb-1">Receipt Reference No. *</label>
+              <input type="text" id="payment-ref-no" placeholder="e.g., 9012 4481 2290" class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 font-semibold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-stone-700 mb-1.5">Upload Payment Receipt Screenshot *</label>
+            <label class="flex flex-col items-center justify-center p-5 border-2 border-dashed border-forest-700 rounded-2xl bg-forest-100/40 hover:bg-forest-100/70 cursor-pointer transition text-center">
+              <svg class="w-9 h-9 text-forest-800 mb-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span class="font-bold text-forest-900 text-sm">Tap here to choose receipt photo from gallery</span>
+              <span class="text-xs text-stone-500 mt-0.5">Supports JPG, PNG screenshots</span>
+              <input type="file" id="receipt-file-input" accept="image/*" onchange="previewReceiptUpload(event)" class="hidden" />
+            </label>
+            <div id="receipt-preview-box" class="hidden mt-3 p-3 bg-stone-100 rounded-2xl border border-stone-300 flex items-center gap-4">
+              <img id="receipt-preview-img" src="" alt="Uploaded payment receipt preview" class="w-20 h-24 object-cover rounded-xl border border-stone-300 bg-white" />
+              <div class="text-sm">
+                <span class="font-bold text-emerald-700 block">✓ Receipt Attached</span>
+                <span id="receipt-file-name" class="text-xs text-stone-600 block truncate max-w-[220px]">receipt.jpg</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button type="button" onclick="backToStep1()" class="px-5 py-4 rounded-2xl border-2 border-stone-300 font-bold text-stone-700 hover:bg-stone-100">
+              ← Back
+            </button>
+            <button type="button" onclick="submitFinalBooking()" class="flex-1 py-4 px-6 rounded-2xl bg-terracotta-600 hover:bg-terracotta-700 text-white font-bold text-lg shadow-lg transition">
+              Submit Booking & Receipt ✓
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: GUEST "MY BOOKINGS" & LIVE HOST ITEM-REQUEST THREAD          -->
+  <!-- ===================================================================== -->
+  <div id="my-bookings-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-stone-200 overflow-hidden my-auto">
+      <div class="bg-forest-900 text-white px-6 py-5 flex items-center justify-between">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Guest Account Portal</span>
+          <h3 class="font-serif text-2xl font-bold mt-0.5">My Staycation Bookings & Requests</h3>
+        </div>
+        <button onclick="closeMyBookings()" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold text-xl">
+          ✕
+        </button>
+      </div>
+      <div id="guest-bookings-list" class="p-6 max-h-[80vh] overflow-y-auto space-y-6 bg-cream">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer id="main-footer" class="bg-forest-900 text-stone-300 py-8 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-sm">
+      <div>
+        <span class="font-serif text-lg font-bold text-white">Tagaytay Haven Staycations</span>
+        <p class="text-stone-400 mt-0.5">Tagaytay City, Cavite, Philippines • Direct Owner Booking Portal</p>
+      </div>
+      <div class="text-stone-400">
+        Designed for effortless booking across all ages • GCash & Bank Transfer Ready
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE APPLICATION STATE & SUPABASE + FASTAPI BRIDGE             -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import {
+      getSessionAndProfile,
+      signUpGuest,
+      signInUser,
+      sendPasswordReset,
+      signOutUser,
+      fetchUnitsWithPhotos,
+      createUnitWithPhoto,
+      submitVerifiedBooking,
+      fetchBookings,
+      sendBookingMessage,
+      adminReviewBooking,
+      fetchReceiptPreviewUrl,
+    } from './supabase-client.js';
+
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    const dayAfter = new Date(today);
+    dayAfter.setDate(today.getDate() + 2);
+    const formatDateISO = (d) => d.toISOString().split('T')[0];
+
+    let units = [
+      {
+        id: 'unit-1',
+        name: 'Taal Mist Loft',
+        location: 'Tagaytay-Nasugbu Hwy (Near Mahogany Market)',
+        maxPax: 2,
+        pricePerNight: 2900,
+        schedule: '2:00 PM Check-In • 12:00 NN Check-Out',
+        description: 'Cozy Scandinavian-inspired corner unit with floor-to-ceiling windows overlooking misty Tagaytay pine ridges.',
+        amenities: ['55" Smart TV + Netflix', '100 Mbps Fiber Wi-Fi', 'Queen Orthocare Bed', 'Split-Type Aircon', 'Private Balcony', 'Mini Fridge & Microwave'],
+        photos: [
+          'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1000&q=80'
+        ],
+        activePhotoIndex: 0,
+        isFromSupabase: false
+      },
+      {
+        id: 'unit-2',
+        name: 'Pine Ridge Family Suite',
+        location: 'Tagaytay Rotonda / Ayala Malls Serin Area',
+        maxPax: 4,
+        pricePerNight: 4200,
+        schedule: '2:00 PM Check-In • 12:00 NN Check-Out',
+        description: 'Spacious 1-bedroom suite ideal for families and seniors with elevator access, dining table for 4, and full kitchen.',
+        amenities: ['65" 4K Smart TV + Disney+', 'Fiber Wi-Fi', '2 Double Beds', 'Full Kitchenette', 'Hot & Cold Shower', 'Senior-Friendly Elevator Access'],
+        photos: [
+          'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=1000&q=80'
+        ],
+        activePhotoIndex: 0,
+        isFromSupabase: false
+      },
+      {
+        id: 'unit-3',
+        name: 'Skyline Volcano View Studio',
+        location: 'Crosswinds / Calamba Road Ridge',
+        maxPax: 2,
+        pricePerNight: 3400,
+        schedule: '3:00 PM Check-In • 1:00 PM Check-Out',
+        description: 'Direct panoramic view of Taal Lake and Volcano from your private coffee balcony. Perfect for relaxing weekend escapes.',
+        amenities: ['50" Smart TV + Netflix', 'Taal Volcano View Balcony', 'Fast Wi-Fi', 'Coffee & Tea Bar', 'Hot & Cold Rain Shower'],
+        photos: [
+          'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1000&q=80'
+        ],
+        activePhotoIndex: 0,
+        isFromSupabase: false
+      }
+    ];
+
+    let bookings = [];
+    let selectedUnitForBooking = null;
+    let uploadedReceiptDataUrl = '';
+    let uploadedReceiptFile = null;
+    let sbSession = null;
+    let sbProfile = null;
+    let authPageMode = 'signin';
+    let selectedLoginPortal = 'guest';
+    let showingFullLoginPage = false;
+
+    function isSignedInUser() {
+      return Boolean(sbSession?.user) && sbProfile?.role !== 'admin';
+    }
+
+    function isSignedInAdmin() {
+      return Boolean(sbSession?.user) && sbProfile?.role === 'admin';
+    }
+
+    function normalizeStatus(dbStatus) {
+      if (dbStatus === 'approved') return 'Approved';
+      if (dbStatus === 'rejected') return 'Rejected';
+      return 'Pending Verification';
+    }
+
+    function mapSupabaseUnit(u) {
+      const photos = (u.unit_photos || []).map((p) => p.photo_url);
+      return {
+        id: u.id,
+        name: u.name,
+        location: 'Tagaytay City, Cavite',
+        maxPax: u.max_pax || 2,
+        pricePerNight: Number(u.weekday_rate || u.weekend_rate || 2500),
+        schedule: `${u.checkin_time || '2:00 PM'} Check-In • ${u.checkout_time || '12:00 NN'} Check-Out`,
+        description: u.tagline || 'Cozy Tagaytay staycation unit.',
+        amenities: Array.isArray(u.amenities) && u.amenities.length ? u.amenities : ['Smart TV', 'Wi-Fi', 'Aircon'],
+        photos: photos.length
+          ? photos
+          : ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80'],
+        activePhotoIndex: 0,
+        isFromSupabase: true,
+      };
+    }
+
+    function mapSupabaseBooking(b) {
+      const ci = new Date(b.checkin_date);
+      const co = new Date(b.checkout_date);
+      const diff = Math.round((co - ci) / (1000 * 60 * 60 * 24));
+      return {
+        id: b.id,
+        unitId: b.unit_id,
+        unitName: b.units?.name || 'Tagaytay Unit',
+        guestName: b.profiles?.full_name || 'Guest',
+        guestPhone: b.profiles?.phone || '—',
+        checkIn: b.checkin_date,
+        checkOut: b.checkout_date,
+        nights: diff > 0 ? diff : 1,
+        addons: Array.isArray(b.requested_addons) ? b.requested_addons : [],
+        customRequest: b.custom_request || '',
+        totalAmount: Number(b.total_amount || 0),
+        paymentMethod: (b.payment_method || 'gcash').toUpperCase(),
+        referenceNo: b.payment_ref || '—',
+        receiptUrl: 'https://placehold.co/320x420/E8F3EE/1B4332?text=Private+Receipt%0AClick+Inspect+in+Admin',
+        receiptPath: b.receipt_path,
+        status: normalizeStatus(b.status),
+        messages: (b.booking_messages || []).map((m) => ({
+          sender: m.sender_role === 'admin' ? 'Host' : 'Guest',
+          text: m.message,
+          time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        })),
+        isFromSupabase: true,
+      };
+    }
+
+    function applyAccessStateUI() {
+      const adminLoggedIn = isSignedInAdmin();
+      const userLoggedIn = isSignedInUser();
+
+      // Strictly keep role switcher hidden so Guest only sees Guest View and Admin only sees Admin View
+      document.getElementById('role-switcher-box').classList.add('hidden');
+
+      // Guest nav items are only for non-admin visitors/users
+      document.getElementById('guest-nav').classList.toggle('hidden', adminLoggedIn);
+      document.getElementById('btn-my-bookings').classList.toggle('hidden', !userLoggedIn);
+      document.getElementById('hero-admin-login-link').classList.toggle('hidden', Boolean(sbSession?.user));
+      document.getElementById('header-signout-btn').classList.toggle('hidden', !sbSession?.user);
+
+      const authBtn = document.getElementById('auth-status-btn');
+      if (adminLoggedIn) {
+        const name = sbProfile?.full_name || sbSession.user.email;
+        authBtn.textContent = `Host: ${name}`;
+        authBtn.onclick = () => switchView('admin');
+      } else if (userLoggedIn) {
+        const name = sbProfile?.full_name || sbSession.user.email;
+        authBtn.textContent = `Hi, ${name}`;
+        authBtn.onclick = () => switchView('guest');
+      } else {
+        authBtn.textContent = 'Log In / Sign Up';
+        authBtn.onclick = () => openFullLoginPage('signin', 'guest');
+      }
+    }
+
+    async function syncSupabaseData() {
+      try {
+        const { session, profile } = await getSessionAndProfile();
+        sbSession = session;
+        sbProfile = profile;
+
+        const remoteUnits = await fetchUnitsWithPhotos();
+        if (remoteUnits && remoteUnits.length > 0) {
+          units = remoteUnits.map(mapSupabaseUnit);
+        }
+
+        if (sbSession?.user) {
+          const remoteBookings = await fetchBookings();
+          bookings = (remoteBookings || []).map(mapSupabaseBooking);
+        } else {
+          bookings = [];
+        }
+      } catch (err) {
+        console.warn('Supabase sync notice:', err.message);
+      } finally {
+        applyAccessStateUI();
+        updateBadges();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('filter-checkin').value = formatDateISO(tomorrow);
+      document.getElementById('filter-checkout').value = formatDateISO(dayAfter);
+      await syncSupabaseData();
+
+      if (isSignedInAdmin()) {
+        await switchView('admin');
+      } else {
+        await switchView('guest');
+      }
+      renderGuestBookings();
+      renderAdminBookings();
+      renderAdminUnitsOrganizer();
+    });
+
+    window.showToast = function (message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-red-700' : 'bg-forest-900';
+      toast.className = `${bgClass} text-white px-5 py-4 rounded-2xl shadow-xl border border-white/15 font-semibold text-sm flex items-center justify-between gap-3 pointer-events-auto transition-all`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-bold">✕</button>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 4500);
+    };
+
+    window.handleBrandLogoClick = function () {
+      if (isSignedInAdmin()) {
+        switchView('admin');
+      } else {
+        switchView('guest');
+      }
+    };
+
+    // Full-Screen Login Page Navigation
+    window.openFullLoginPage = function (mode = 'signin', portal = 'guest') {
+      showingFullLoginPage = true;
+      document.getElementById('guest-view').classList.add('hidden');
+      document.getElementById('admin-view').classList.add('hidden');
+      document.getElementById('main-footer').classList.add('hidden');
+      document.getElementById('full-login-page').classList.remove('hidden');
+      setLoginPortal(portal);
+      setAuthPageMode(mode);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.returnToLimitedGuestMode = function () {
+      if (isSignedInAdmin()) {
+        switchView('admin');
+        return;
+      }
+      showingFullLoginPage = false;
+      document.getElementById('full-login-page').classList.add('hidden');
+      document.getElementById('main-footer').classList.remove('hidden');
+      document.getElementById('admin-view').classList.add('hidden');
+      document.getElementById('guest-view').classList.remove('hidden');
+      renderUnitsGrid(units);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.setLoginPortal = function (portal) {
+      selectedLoginPortal = portal;
+      const userBtn = document.getElementById('portal-btn-user');
+      const adminBtn = document.getElementById('portal-btn-admin');
+
+      if (portal === 'admin') {
+        adminBtn.className = 'p-3 rounded-2xl border-2 border-terracotta-600 bg-amber-50 text-left transition';
+        userBtn.className = 'p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-forest-800 text-left transition';
+      } else {
+        userBtn.className = 'p-3 rounded-2xl border-2 border-forest-800 bg-forest-100/70 text-left transition';
+        adminBtn.className = 'p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-terracotta-600 text-left transition';
+      }
+      if (authPageMode === 'signin') {
+        document.getElementById('full-auth-submit').textContent =
+          portal === 'admin' ? 'Log In as Admin Host' : 'Log In as Guest';
+      }
+    };
+
+    window.setAuthPageMode = function (mode) {
+      authPageMode = mode;
+      const tabSignin = document.getElementById('tab-mode-signin');
+      const tabSignup = document.getElementById('tab-mode-signup');
+      const tabForgot = document.getElementById('tab-mode-forgot');
+
+      const activeCls = 'py-2.5 rounded-xl bg-forest-800 text-white shadow transition';
+      const inactiveCls = 'py-2.5 rounded-xl text-stone-700 hover:text-forest-900 transition';
+      tabSignin.className = mode === 'signin' ? activeCls : inactiveCls;
+      tabSignup.className = mode === 'signup' ? activeCls : inactiveCls;
+      tabForgot.className = mode === 'forgot' ? activeCls : inactiveCls;
+
+      document.getElementById('full-signup-fields').classList.toggle('hidden', mode !== 'signup');
+      document.getElementById('login-portal-selector').classList.toggle('hidden', mode !== 'signin');
+      document.getElementById('full-password-group').classList.toggle('hidden', mode === 'forgot');
+      document.getElementById('full-auth-password').required = mode !== 'forgot';
+
+      if (mode === 'signup') {
+        document.getElementById('full-auth-heading').textContent = 'Create Your Account';
+        document.getElementById('full-auth-submit').textContent = 'Create Guest Account';
+      } else if (mode === 'forgot') {
+        document.getElementById('full-auth-heading').textContent = 'Reset Your Password';
+        document.getElementById('full-auth-submit').textContent = 'Send Reset Link';
+      } else {
+        document.getElementById('full-auth-heading').textContent = 'Welcome Back';
+        document.getElementById('full-auth-submit').textContent =
+          selectedLoginPortal === 'admin' ? 'Log In as Admin Host' : 'Log In as Guest';
+      }
+    };
+
+    window.handleFullAuthSubmit = async function (event) {
+      event.preventDefault();
+      const email = document.getElementById('full-auth-email').value.trim();
+      const password = document.getElementById('full-auth-password').value;
+
+      try {
+        if (authPageMode === 'forgot') {
+          await sendPasswordReset(email);
+          showToast('Password reset link sent to your email!');
+          setAuthPageMode('signin');
+          return;
+        }
+
+        if (authPageMode === 'signup') {
+          const fullName = document.getElementById('full-auth-name').value.trim() || 'Guest';
+          const phone = document.getElementById('full-auth-phone').value.trim();
+          await signUpGuest(email, password, fullName, phone);
+          showToast('Account created! Welcome to Tagaytay Haven.');
+        } else {
+          await signInUser(email, password);
+        }
+
+        await syncSupabaseData();
+
+        if (isSignedInAdmin()) {
+          showingFullLoginPage = false;
+          document.getElementById('full-login-page').classList.add('hidden');
+          document.getElementById('main-footer').classList.remove('hidden');
+          await switchView('admin');
+          showToast('Signed in as Staycation Host (Admin)');
+          return;
+        }
+
+        if (selectedLoginPortal === 'admin') {
+          showToast('This account does not have Admin Host privileges.', 'error');
+          await switchView('guest');
+          return;
+        }
+
+        showingFullLoginPage = false;
+        document.getElementById('full-login-page').classList.add('hidden');
+        document.getElementById('main-footer').classList.remove('hidden');
+        await switchView('guest');
+        renderGuestBookings();
+        showToast('Signed in as Guest! You can now book units and view your bookings.');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    window.handleSupabaseSignOut = async function () {
+      try {
+        await signOutUser();
+        sbSession = null;
+        sbProfile = null;
+        bookings = [];
+        showingFullLoginPage = false;
+        document.getElementById('full-login-page').classList.add('hidden');
+        document.getElementById('admin-view').classList.add('hidden');
+        document.getElementById('guest-view').classList.remove('hidden');
+        document.getElementById('main-footer').classList.remove('hidden');
+        applyAccessStateUI();
+        updateBadges();
+        renderUnitsGrid(units);
+        showToast('Signed out. Back in Limited Guest Mode.');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    // Strict View Switching: Guest only sees Guest View; Admin only sees Admin View
+    window.switchView = async function (role) {
+      const guestView = document.getElementById('guest-view');
+      const adminView = document.getElementById('admin-view');
+      const btnGuest = document.getElementById('btn-role-guest');
+      const btnAdmin = document.getElementById('btn-role-admin');
+
+      if (role === 'admin') {
+        if (!isSignedInAdmin()) {
+          showToast('Admin Host view is restricted to Admin accounts only.', 'error');
+          if (isSignedInUser()) {
+            showingFullLoginPage = false;
+            document.getElementById('full-login-page').classList.add('hidden');
+            document.getElementById('main-footer').classList.remove('hidden');
+            adminView.classList.add('hidden');
+            guestView.classList.remove('hidden');
+            renderUnitsGrid(units);
+          } else {
+            openFullLoginPage('signin', 'admin');
+          }
+          return;
+        }
+        showingFullLoginPage = false;
+        document.getElementById('full-login-page').classList.add('hidden');
+        document.getElementById('main-footer').classList.remove('hidden');
+        guestView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        btnAdmin.className = 'px-3.5 py-2 rounded-xl text-sm font-bold transition bg-terracotta-600 text-white shadow-sm flex items-center gap-1.5';
+        btnGuest.className = 'px-3.5 py-2 rounded-xl text-sm font-bold transition text-stone-700 hover:text-forest-800';
+        await syncSupabaseData();
+        renderAdminBookings();
+        renderAdminUnitsOrganizer();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        if (isSignedInAdmin()) {
+          showToast('Admin accounts stay in the Admin Host Dashboard.', 'error');
+          await switchView('admin');
+          return;
+        }
+        showingFullLoginPage = false;
+        document.getElementById('full-login-page').classList.add('hidden');
+        document.getElementById('main-footer').classList.remove('hidden');
+        adminView.classList.add('hidden');
+        guestView.classList.remove('hidden');
+        btnGuest.className = 'px-3.5 py-2 rounded-xl text-sm font-bold transition bg-forest-800 text-white shadow-sm';
+        btnAdmin.className = 'px-3.5 py-2 rounded-xl text-sm font-bold transition text-stone-700 hover:text-forest-800 flex items-center gap-1.5';
+        renderUnitsGrid(units);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    window.switchAdminTab = function (tab) {
+      const bookingsPanel = document.getElementById('admin-bookings-panel');
+      const unitsPanel = document.getElementById('admin-units-panel');
+      const tabBookings = document.getElementById('tab-admin-bookings');
+      const tabUnits = document.getElementById('tab-admin-units');
+
+      if (tab === 'units') {
+        bookingsPanel.classList.add('hidden');
+        unitsPanel.classList.remove('hidden');
+        tabUnits.className = 'px-5 py-3 rounded-2xl font-bold bg-white text-forest-900 shadow transition';
+        tabBookings.className = 'px-5 py-3 rounded-2xl font-bold bg-forest-800 text-white border border-forest-700 hover:bg-forest-700 transition';
+      } else {
+        unitsPanel.classList.add('hidden');
+        bookingsPanel.classList.remove('hidden');
+        tabBookings.className = 'px-5 py-3 rounded-2xl font-bold bg-white text-forest-900 shadow transition';
+        tabUnits.className = 'px-5 py-3 rounded-2xl font-bold bg-forest-800 text-white border border-forest-700 hover:bg-forest-700 transition';
+      }
+    };
+
+    window.scrollToSection = function (id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    function isUnitBookedForDates(unitId, checkIn, checkOut) {
+      if (!checkIn || !checkOut) return false;
+      return bookings.some((b) => {
+        if (b.unitId !== unitId || b.status !== 'Approved') return false;
+        return checkIn < b.checkOut && checkOut > b.checkIn;
+      });
+    }
+
+    function getVisibleUnitsForCurrentAccess() {
+      if (!sbSession?.user) {
+        return units.slice(0, 2);
+      }
+      return units;
+    }
+
+    window.applyAvailabilityFilter = function () {
+      const checkIn = document.getElementById('filter-checkin').value;
+      const checkOut = document.getElementById('filter-checkout').value;
+      const pax = parseInt(document.getElementById('filter-pax').value, 10) || 1;
+
+      if (checkIn && checkOut && checkOut <= checkIn) {
+        showToast('Check-out date must be after check-in date.', 'error');
+        return;
+      }
+
+      const pool = getVisibleUnitsForCurrentAccess();
+      const filtered = pool.filter((u) => u.maxPax >= pax);
+      document.getElementById('availability-summary-text').textContent = sbSession?.user
+        ? `Showing ${filtered.length} unit(s) good for ${pax}+ guest(s) from ${checkIn} to ${checkOut}.`
+        : `Guest Mode Preview: Showing ${filtered.length} limited unit(s). Sign in to book or unlock all units.`;
+
+      renderUnitsGrid(filtered, checkIn, checkOut);
+      scrollToSection('units-section');
+    };
+
+    window.resetFilters = function () {
+      document.getElementById('filter-pax').value = '2';
+      const pool = getVisibleUnitsForCurrentAccess();
+      document.getElementById('availability-summary-text').textContent = sbSession?.user
+        ? 'Showing all units ready for your selected dates.'
+        : 'Guest Mode Preview: Showing limited sample units. Sign in to book or view full catalog.';
+      renderUnitsGrid(pool);
+    };
+
+    function renderUnitsGrid(unitList, checkIn = null, checkOut = null) {
+      const grid = document.getElementById('units-grid');
+      const visibleList = sbSession?.user ? unitList : unitList.slice(0, 2);
+      const activeIn = checkIn || document.getElementById('filter-checkin').value;
+      const activeOut = checkOut || document.getElementById('filter-checkout').value;
+
+      if (visibleList.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-stone-200">
+            <h3 class="text-xl font-bold text-stone-800">No units match that exact guest count</h3>
+            <p class="text-stone-600 mt-1">Try lowering the guest count or contact our host for multi-unit group bookings.</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = visibleList.map((unit) => {
+        const booked = isUnitBookedForDates(unit.id, activeIn, activeOut);
+        const currentPhoto = unit.photos[unit.activePhotoIndex || 0] || unit.photos[0];
+        const photoCount = unit.photos.length;
+
+        return `
+          <article class="bg-white rounded-3xl border border-stone-200 shadow-md hover:shadow-xl transition overflow-hidden flex flex-col">
+            <div class="relative h-64 bg-stone-200 overflow-hidden group">
+              <img
+                src="${currentPhoto}"
+                onerror="this.src='https://placehold.co/800x600/1B4332/FAF8F5?text=${encodeURIComponent(unit.name)}'"
+                alt="${unit.name}"
+                class="w-full h-full object-cover transition duration-500"
+              />
+              <div class="absolute top-3.5 left-3.5 flex flex-wrap gap-2">
+                <span class="px-3.5 py-1.5 rounded-full bg-forest-900/90 text-white text-xs font-bold backdrop-blur-sm">
+                  Good for ${unit.maxPax} Pax
+                </span>
+                ${
+                  booked
+                    ? `<span class="px-3.5 py-1.5 rounded-full bg-red-600 text-white text-xs font-bold shadow">Booked on Selected Dates</span>`
+                    : `<span class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow">Available</span>`
+                }
+              </div>
+
+              ${
+                photoCount > 1
+                  ? `<div class="absolute bottom-3 right-3 flex items-center gap-1.5 bg-black/65 text-white px-3 py-1.5 rounded-full text-xs font-bold backdrop-blur-sm">
+                      <button type="button" onclick="cycleUnitPhoto('${unit.id}', -1)" class="px-1.5 hover:text-amber-300" aria-label="Previous photo">◀</button>
+                      <span>Photo ${(unit.activePhotoIndex || 0) + 1}/${photoCount}</span>
+                      <button type="button" onclick="cycleUnitPhoto('${unit.id}', 1)" class="px-1.5 hover:text-amber-300" aria-label="Next photo">▶</button>
+                    </div>`
+                  : ''
+              }
+            </div>
+
+            <div class="p-6 flex-1 flex flex-col justify-between space-y-5">
+              <div>
+                <span class="text-xs font-bold text-terracotta-700 uppercase tracking-wide">${unit.location}</span>
+                <h3 class="font-serif text-2xl font-bold text-forest-900 mt-1">${unit.name}</h3>
+                <p class="text-stone-600 text-sm mt-2 leading-relaxed">${unit.description}</p>
+
+                <div class="mt-4 px-3.5 py-2.5 rounded-xl bg-cream border border-stone-200 text-xs font-bold text-forest-800 flex items-center gap-2">
+                  <span>🕒</span>
+                  <span>${unit.schedule}</span>
+                </div>
+
+                <div class="mt-4">
+                  <span class="text-xs font-bold uppercase text-stone-500 block mb-2">Included in Unit:</span>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${unit.amenities
+                      .map(
+                        (item) =>
+                          `<span class="px-2.5 py-1 rounded-lg bg-forest-100 text-forest-900 text-xs font-semibold">✓ ${item}</span>`
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-stone-200 flex items-center justify-between gap-3">
+                <div>
+                  <span class="text-xs text-stone-500 font-semibold block">Rate per night</span>
+                  <span class="text-2xl font-extrabold text-forest-900">₱${unit.pricePerNight.toLocaleString()}</span>
+                </div>
+                <button
+                  type="button"
+                  onclick="openBookingModal('${unit.id}')"
+                  ${booked ? 'disabled' : ''}
+                  class="px-5 py-3.5 rounded-2xl font-bold text-base transition shadow-md ${
+                    booked
+                      ? 'bg-stone-300 text-stone-500 cursor-not-allowed'
+                      : 'bg-forest-800 hover:bg-forest-900 text-white active:scale-95'
+                  }"
+                >
+                  ${booked ? 'Dates Taken' : 'Book This Unit →'}
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    window.cycleUnitPhoto = function (unitId, delta) {
+      const unit = units.find((u) => u.id === unitId);
+      if (!unit || unit.photos.length <= 1) return;
+      unit.activePhotoIndex = ((unit.activePhotoIndex || 0) + delta + unit.photos.length) % unit.photos.length;
+      renderUnitsGrid(units);
+    };
+
+    // =====================================================================
+    // BOOKING & RECEIPT UPLOAD MODAL LOGIC (REQUIRES SIGN IN FIRST)
+    // =====================================================================
+    window.openBookingModal = function (unitId) {
+      if (!sbSession?.user) {
+        showToast('Please log in or create an account first to book a unit.');
+        openFullLoginPage('signin', 'guest');
+        return;
+      }
+
+      selectedUnitForBooking = units.find((u) => u.id === unitId);
+      if (!selectedUnitForBooking) return;
+
+      document.getElementById('booking-modal-title').textContent = `Book ${selectedUnitForBooking.name}`;
+      document.getElementById('modal-unit-schedule').textContent = selectedUnitForBooking.schedule;
+      document.getElementById('modal-unit-pax-info').textContent =
+        `Good for up to ${selectedUnitForBooking.maxPax} Pax • ${selectedUnitForBooking.amenities.slice(0, 2).join(', ')}`;
+      document.getElementById('modal-unit-rate').textContent = `₱${selectedUnitForBooking.pricePerNight.toLocaleString()}`;
+
+      document.getElementById('modal-checkin').value = document.getElementById('filter-checkin').value || formatDateISO(tomorrow);
+      document.getElementById('modal-checkout').value = document.getElementById('filter-checkout').value || formatDateISO(dayAfter);
+
+      if (sbProfile?.full_name) {
+        document.getElementById('modal-guest-name').value = sbProfile.full_name;
+      }
+      if (sbProfile?.phone) {
+        document.getElementById('modal-guest-phone').value = sbProfile.phone;
+      }
+
+      document.querySelectorAll('.addon-checkbox').forEach((cb) => (cb.checked = false));
+      document.getElementById('modal-custom-request').value = '';
+      document.getElementById('payment-ref-no').value = '';
+      document.getElementById('receipt-preview-box').classList.add('hidden');
+      uploadedReceiptDataUrl = '';
+      uploadedReceiptFile = null;
+
+      backToStep1();
+      recalculateBookingTotal();
+      document.getElementById('booking-modal').classList.remove('hidden');
+    };
+
+    window.closeBookingModal = function () {
+      document.getElementById('booking-modal').classList.add('hidden');
+    };
+
+    window.recalculateBookingTotal = function () {
+      if (!selectedUnitForBooking) return;
+      const inVal = document.getElementById('modal-checkin').value;
+      const outVal = document.getElementById('modal-checkout').value;
+
+      let nights = 1;
+      if (inVal && outVal) {
+        const diff = (new Date(outVal) - new Date(inVal)) / (1000 * 60 * 60 * 24);
+        nights = diff > 0 ? Math.round(diff) : 1;
+      }
+
+      let addonTotal = 0;
+      document.querySelectorAll('.addon-checkbox:checked').forEach((cb) => {
+        addonTotal += parseInt(cb.dataset.price, 10) || 0;
+      });
+
+      const total = nights * selectedUnitForBooking.pricePerNight + addonTotal;
+      document.getElementById('modal-nights-summary').textContent =
+        `${nights} Night(s) Stay + ₱${addonTotal.toLocaleString()} Requested Add-ons`;
+      document.getElementById('modal-total-amount').textContent = `₱${total.toLocaleString()}`;
+      return { nights, addonTotal, total };
+    };
+
+    window.goToPaymentStep = function () {
+      const inVal = document.getElementById('modal-checkin').value;
+      const outVal = document.getElementById('modal-checkout').value;
+      const guestName = document.getElementById('modal-guest-name').value.trim();
+
+      if (!inVal || !outVal || outVal <= inVal) {
+        showToast('Please select valid check-in and check-out dates.', 'error');
+        return;
+      }
+      if (!guestName) {
+        showToast('Please enter your full name.', 'error');
+        return;
+      }
+      if (isUnitBookedForDates(selectedUnitForBooking.id, inVal, outVal)) {
+        showToast('Sorry, those dates were just booked! Please pick another date.', 'error');
+        return;
+      }
+
+      document.getElementById('booking-step-1').classList.add('hidden');
+      document.getElementById('booking-step-2').classList.remove('hidden');
+      document.getElementById('booking-step-label').textContent = 'Step 2 of 2 • GCash / Bank Payment & Receipt Upload';
+    };
+
+    window.backToStep1 = function () {
+      document.getElementById('booking-step-2').classList.add('hidden');
+      document.getElementById('booking-step-1').classList.remove('hidden');
+      document.getElementById('booking-step-label').textContent = 'Step 1 of 2 • Stay & Add-On Requests';
+    };
+
+    window.previewReceiptUpload = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      uploadedReceiptFile = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        uploadedReceiptDataUrl = e.target.result;
+        document.getElementById('receipt-preview-img').src = uploadedReceiptDataUrl;
+        document.getElementById('receipt-file-name').textContent = file.name;
+        document.getElementById('receipt-preview-box').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.submitFinalBooking = async function () {
+      if (!sbSession?.user) {
+        showToast('Please log in first to submit a booking.', 'error');
+        openFullLoginPage('signin', 'guest');
+        return;
+      }
+
+      const refNo = document.getElementById('payment-ref-no').value.trim();
+      const method = document.getElementById('payment-method').value;
+
+      if (!refNo) {
+        showToast('Please enter your GCash or Bank Reference Number.', 'error');
+        return;
+      }
+      if (!uploadedReceiptFile) {
+        showToast('Please upload a payment receipt screenshot first.', 'error');
+        return;
+      }
+
+      const selectedAddonNames = [];
+      const selectedAddonCodes = [];
+      document.querySelectorAll('.addon-checkbox:checked').forEach((cb) => {
+        selectedAddonNames.push(cb.dataset.name);
+        if (cb.dataset.code) selectedAddonCodes.push(cb.dataset.code);
+      });
+      const customNote = document.getElementById('modal-custom-request').value.trim();
+
+      try {
+        const backendMethod = method.toLowerCase().includes('gcash') ? 'gcash' : 'bank';
+        const created = await submitVerifiedBooking({
+          unitId: selectedUnitForBooking.id,
+          checkinDate: document.getElementById('modal-checkin').value,
+          checkoutDate: document.getElementById('modal-checkout').value,
+          pax: Math.min(selectedUnitForBooking.maxPax, parseInt(document.getElementById('filter-pax').value, 10) || 2),
+          addons: selectedAddonCodes,
+          customRequest: customNote || (selectedAddonNames.length ? `Add-ons: ${selectedAddonNames.join(', ')}` : null),
+          paymentMethod: backendMethod,
+          paymentRef: refNo,
+          receiptFile: uploadedReceiptFile,
+        });
+
+        if (selectedAddonNames.length || customNote) {
+          await sendBookingMessage(
+            created.id,
+            sbSession.user.id,
+            'guest',
+            `${selectedAddonNames.length ? 'Requested Add-ons: ' + selectedAddonNames.join(', ') + '. ' : ''}${
+              customNote ? 'Note: ' + customNote : ''
+            }`
+          );
+        }
+
+        await syncSupabaseData();
+        renderGuestBookings();
+        renderAdminBookings();
+        closeBookingModal();
+        showToast('Booking & receipt submitted! Host will review your payment shortly.');
+        openMyBookings();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    window.copyText = function (text) {
+      const temp = document.createElement('input');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast(`Copied: ${text}`);
+    };
+
+    // =====================================================================
+    // GUEST "MY BOOKINGS" & LIVE HOST REPLY THREAD
+    // =====================================================================
+    window.openMyBookings = async function () {
+      if (!isSignedInUser()) {
+        openFullLoginPage('signin', 'guest');
+        return;
+      }
+      await syncSupabaseData();
+      renderGuestBookings();
+      document.getElementById('my-bookings-modal').classList.remove('hidden');
+    };
+
+    window.closeMyBookings = function () {
+      document.getElementById('my-bookings-modal').classList.add('hidden');
+    };
+
+    function renderGuestBookings() {
+      const container = document.getElementById('guest-bookings-list');
+      if (bookings.length === 0) {
+        container.innerHTML = `<p class="text-center text-stone-600 py-8">You have no bookings yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = bookings
+        .map((bk) => {
+          const statusStyle =
+            bk.status === 'Approved'
+              ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+              : bk.status === 'Rejected'
+              ? 'bg-red-100 text-red-900 border-red-300'
+              : 'bg-amber-100 text-amber-900 border-amber-300';
+
+          return `
+          <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-2 border-b border-stone-100 pb-3">
+              <div>
+                <span class="text-xs font-bold text-stone-400">${bk.id}</span>
+                <h4 class="font-serif text-xl font-bold text-forest-900">${bk.unitName}</h4>
+                <p class="text-sm font-semibold text-stone-700 mt-0.5">📅 ${bk.checkIn} to ${bk.checkOut} (${bk.nights} night/s)</p>
+              </div>
+              <span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border ${statusStyle}">
+                ${bk.status}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-cream p-3.5 rounded-xl border border-stone-200">
+              <div>
+                <span class="text-xs text-stone-500 block">Payment Uploaded</span>
+                <span class="font-bold text-stone-900">₱${bk.totalAmount.toLocaleString()} via ${bk.paymentMethod}</span>
+                <span class="text-xs text-stone-600 block">Ref: ${bk.referenceNo}</span>
+              </div>
+              <div>
+                <span class="text-xs text-stone-500 block">Requested Items</span>
+                <span class="font-semibold text-stone-800">${bk.addons.length ? bk.addons.join(', ') : (bk.customRequest || 'Standard Stay Only')}</span>
+              </div>
+            </div>
+
+            <div class="bg-stone-50 rounded-xl p-4 border border-stone-200 space-y-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-forest-800 block">Host & Guest Item Request Updates</span>
+              <div class="space-y-2 max-h-40 overflow-y-auto">
+                ${
+                  bk.messages.length
+                    ? bk.messages
+                        .map(
+                          (m) => `
+                        <div class="p-2.5 rounded-xl text-sm ${
+                          m.sender === 'Host'
+                            ? 'bg-forest-800 text-white ml-4'
+                            : 'bg-white border border-stone-200 text-stone-800 mr-4'
+                        }">
+                          <div class="flex justify-between text-xs opacity-80 mb-0.5 font-bold">
+                            <span>${m.sender === 'Host' ? 'Tagaytay Haven Host' : 'You'}</span>
+                            <span>${m.time}</span>
+                          </div>
+                          <p>${m.text}</p>
+                        </div>`
+                        )
+                        .join('')
+                    : `<p class="text-xs text-stone-500">No messages yet. Ask the host about console availability or check-in below.</p>`
+                }
+              </div>
+              <div class="flex gap-2 pt-1">
+                <input type="text" id="guest-msg-${bk.id}" placeholder="Reply to host..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white" />
+                <button type="button" onclick="sendChatMessage('${bk.id}', 'Guest')" class="px-4 py-2.5 rounded-xl bg-forest-800 text-white font-bold text-sm hover:bg-forest-900">
+                  Send
+                </button>
+              </div>
+            </div>
+          </div>`;
+        })
+        .join('');
+    }
+
+    // =====================================================================
+    // ADMIN DASHBOARD LOGIC (RECEIPT VERIFICATION, REPLIES & PHOTO MANAGER)
+    // =====================================================================
+    function renderAdminBookings() {
+      const container = document.getElementById('admin-bookings-list');
+      if (bookings.length === 0) {
+        container.innerHTML = `<p class="text-stone-600">No guest bookings found yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = bookings
+        .map((bk) => {
+          const badgeColor =
+            bk.status === 'Approved'
+              ? 'bg-emerald-600 text-white'
+              : bk.status === 'Rejected'
+              ? 'bg-red-600 text-white'
+              : 'bg-terracotta-600 text-white';
+
+          return `
+          <div class="bg-white rounded-3xl border border-stone-200 p-6 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-stone-500">${bk.id}</span>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold ${badgeColor}">${bk.status}</span>
+              </div>
+              <h3 class="font-serif text-2xl font-bold text-forest-900">${bk.unitName}</h3>
+              <div class="text-sm text-stone-700 space-y-1">
+                <p><strong>Guest:</strong> ${bk.guestName} (${bk.guestPhone})</p>
+                <p><strong>Dates:</strong> ${bk.checkIn} → ${bk.checkOut} (${bk.nights} night/s)</p>
+                <p><strong>Total Due:</strong> <span class="text-lg font-extrabold text-forest-900">₱${bk.totalAmount.toLocaleString()}</span></p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-sm">
+                <span class="font-bold text-amber-950 block mb-1">Guest Item Requests:</span>
+                <p class="text-stone-800">${bk.addons.length ? bk.addons.join(', ') : 'None'}</p>
+                ${bk.customRequest ? `<p class="text-xs text-stone-600 mt-1 italic">"${bk.customRequest}"</p>` : ''}
+              </div>
+
+              <div class="flex flex-wrap gap-2.5 pt-2">
+                <button type="button" onclick="updateBookingStatus('${bk.id}', 'Approved')" class="flex-1 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow transition">
+                  ✓ Accept & Verify Payment
+                </button>
+                <button type="button" onclick="updateBookingStatus('${bk.id}', 'Rejected')" class="py-3 px-4 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 font-bold text-sm transition">
+                  ✕ Reject
+                </button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-3 bg-cream rounded-2xl p-4 border border-stone-200 flex flex-col items-center justify-center text-center">
+              <span class="text-xs font-bold uppercase text-stone-500 mb-2">Uploaded Receipt (${bk.paymentMethod})</span>
+              <img src="${bk.receiptUrl}" alt="Payment receipt" class="w-36 h-44 object-cover rounded-xl border border-stone-300 shadow-sm bg-white" />
+              ${
+                bk.receiptPath
+                  ? `<button type="button" onclick="openSignedReceipt('${bk.receiptPath}')" class="mt-2 text-xs font-bold text-forest-800 underline">Open Secure Receipt</button>`
+                  : ''
+              }
+              <span class="text-xs font-extrabold text-stone-800 mt-2">Ref: ${bk.referenceNo}</span>
+            </div>
+
+            <div class="lg:col-span-4 bg-stone-50 rounded-2xl p-4 border border-stone-200 flex flex-col justify-between">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-forest-800 block mb-2">Reply to Guest (Item Availability)</span>
+                <div class="space-y-2 max-h-44 overflow-y-auto mb-3">
+                  ${
+                    bk.messages.length
+                      ? bk.messages
+                          .map(
+                            (m) => `
+                          <div class="p-2.5 rounded-xl text-xs ${
+                            m.sender === 'Host'
+                              ? 'bg-forest-800 text-white ml-3'
+                              : 'bg-white border border-stone-200 text-stone-800 mr-3'
+                          }">
+                            <strong>${m.sender}:</strong> ${m.text}
+                          </div>`
+                          )
+                          .join('')
+                      : `<p class="text-xs text-stone-500">No messages yet.</p>`
+                  }
+                </div>
+              </div>
+              <div class="space-y-2">
+                <div class="flex gap-1.5 flex-wrap">
+                  <button type="button" onclick="quickHostReply('${bk.id}', 'Yes! Gaming console is reserved and ready for your stay.')" class="text-xs px-2.5 py-1 rounded-lg bg-forest-100 text-forest-900 font-semibold hover:bg-forest-200">
+                    + "PS5 Available"
+                  </button>
+                  <button type="button" onclick="quickHostReply('${bk.id}', 'Payment verified! Check-in instructions will be sent 1 day prior.')" class="text-xs px-2.5 py-1 rounded-lg bg-forest-100 text-forest-900 font-semibold hover:bg-forest-200">
+                    + "Payment Confirmed"
+                  </button>
+                </div>
+                <div class="flex gap-2">
+                  <input type="text" id="host-msg-${bk.id}" placeholder="Type reply to guest..." class="flex-1 px-3 py-2.5 rounded-xl border border-stone-300 text-sm bg-white" />
+                  <button type="button" onclick="sendChatMessage('${bk.id}', 'Host')" class="px-4 py-2.5 rounded-xl bg-forest-800 text-white font-bold text-sm hover:bg-forest-900">
+                    Reply
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        })
+        .join('');
+    }
+
+    window.openSignedReceipt = async function (receiptPath) {
+      if (!isSignedInAdmin()) {
+        showToast('Admin access required.', 'error');
+        return;
+      }
+      try {
+        const signedUrl = await fetchReceiptPreviewUrl(receiptPath);
+        window.open(signedUrl, '_blank');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    window.updateBookingStatus = async function (bookingId, newStatus) {
+      if (!isSignedInAdmin()) {
+        showToast('Admin access required.', 'error');
+        return;
+      }
+      const bk = bookings.find((b) => b.id === bookingId);
+      if (!bk) return;
+      const replyText =
+        newStatus === 'Approved'
+          ? `Your booking and ${bk.paymentMethod} receipt (Ref: ${bk.referenceNo}) have been VERIFIED and APPROVED! See you in Tagaytay.`
+          : `Your booking could not be approved. Please verify your payment receipt or contact us.`;
+
+      try {
+        const backendStatus = newStatus === 'Approved' ? 'approved' : 'rejected';
+        await adminReviewBooking(bk.id, backendStatus, replyText);
+        await syncSupabaseData();
+        renderAdminBookings();
+        renderGuestBookings();
+        renderUnitsGrid(units);
+        showToast(`Booking ${bk.id} marked as ${newStatus}.`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    window.quickHostReply = function (bookingId, text) {
+      const input = document.getElementById(`host-msg-${bookingId}`);
+      if (input) {
+        input.value = text;
+        sendChatMessage(bookingId, 'Host');
+      }
+    };
+
+    window.sendChatMessage = async function (bookingId, sender) {
+      const bk = bookings.find((b) => b.id === bookingId);
+      if (!bk) return;
+      if (sender === 'Host' && !isSignedInAdmin()) {
+        showToast('Admin access required.', 'error');
+        return;
+      }
+      const inputId = sender === 'Host' ? `host-msg-${bookingId}` : `guest-msg-${bookingId}`;
+      const input = document.getElementById(inputId);
+      const text = input ? input.value.trim() : '';
+      if (!text) return;
+
+      try {
+        await sendBookingMessage(bk.id, sbSession.user.id, sender === 'Host' ? 'admin' : 'guest', text);
+        input.value = '';
+        await syncSupabaseData();
+        renderAdminBookings();
+        renderGuestBookings();
+        showToast('Message sent!');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    window.handleAddUnit = async function (event) {
+      event.preventDefault();
+      if (!isSignedInAdmin()) {
+        showToast('Admin access required.', 'error');
+        return;
+      }
+
+      const name = document.getElementById('new-unit-name').value.trim();
+      const location = document.getElementById('new-unit-location').value.trim();
+      const maxPax = parseInt(document.getElementById('new-unit-pax').value, 10) || 2;
+      const pricePerNight = parseInt(document.getElementById('new-unit-price').value, 10) || 2500;
+      const description = document.getElementById('new-unit-desc').value.trim();
+      const photoFile = document.getElementById('new-unit-photo-file').files[0] || null;
+
+      const amenities = [];
+      document.querySelectorAll('#new-unit-amenities-box input:checked').forEach((cb) => {
+        amenities.push(cb.value);
+      });
+
+      try {
+        await createUnitWithPhoto({
+          name,
+          tagline: description || location,
+          maxPax,
+          weekdayRate: pricePerNight,
+          weekendRate: Math.round(pricePerNight * 1.2),
+          amenities: amenities.length ? amenities : ['Smart TV', 'Wi-Fi', 'Aircon'],
+          photoFile,
+        });
+        await syncSupabaseData();
+        event.target.reset();
+        renderAdminUnitsOrganizer();
+        renderUnitsGrid(units);
+        showToast(`"${name}" published to Supabase!`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    function renderAdminUnitsOrganizer() {
+      const container = document.getElementById('admin-units-organizer');
+      container.innerHTML = units
+        .map(
+          (unit) => `
+          <div class="bg-white rounded-3xl border border-stone-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-serif text-xl font-bold text-forest-900">${unit.name}</h3>
+                <p class="text-xs text-stone-600">${unit.maxPax} Pax • ₱${unit.pricePerNight.toLocaleString()}/night • ${unit.schedule}</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-forest-100 text-forest-800 text-xs font-bold">${unit.photos.length} Photo(s)</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              ${unit.photos
+                .map(
+                  (photo, idx) => `
+                  <div class="relative group rounded-xl overflow-hidden border border-stone-200 h-24 bg-stone-100">
+                    <img src="${photo}" alt="Unit photo" class="w-full h-full object-cover" />
+                    ${
+                      idx === 0
+                        ? `<span class="absolute bottom-1 left-1 px-2 py-0.5 rounded bg-forest-900/85 text-white text-[10px] font-bold">Cover</span>`
+                        : `<button type="button" onclick="setUnitCoverPhoto('${unit.id}', ${idx})" class="absolute bottom-1 left-1 px-2 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold hover:bg-forest-800">Make Cover</button>`
+                    }
+                  </div>`
+                )
+                .join('')}
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <input type="url" id="add-photo-input-${unit.id}" placeholder="Paste new image URL for this unit..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" />
+              <button type="button" onclick="addPhotoToUnit('${unit.id}')" class="px-4 py-2.5 rounded-xl bg-forest-800 text-white font-bold text-sm hover:bg-forest-900">
+                + Add Photo
+              </button>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    window.addPhotoToUnit = async function (unitId) {
+      if (!isSignedInAdmin()) {
+        showToast('Admin access required.', 'error');
+        return;
+      }
+      const unit = units.find((u) => u.id === unitId);
+      const input = document.getElementById(`add-photo-input-${unitId}`);
+      if (!unit || !input || !input.value.trim()) {
+        showToast('Please paste an image URL first.', 'error');
+        return;
+      }
+      unit.photos.push(input.value.trim());
+      input.value = '';
+      renderAdminUnitsOrganizer();
+      renderUnitsGrid(units);
+      showToast(`Photo organized into ${unit.name}!`);
+    };
+
+    window.setUnitCoverPhoto = function (unitId, index) {
+      if (!isSignedInAdmin()) {
+        showToast('Admin access required.', 'error');
+        return;
+      }
+      const unit = units.find((u) => u.id === unitId);
+      if (!unit || index <= 0) return;
+      const [chosen] = unit.photos.splice(index, 1);
+      unit.photos.unshift(chosen);
+      unit.activePhotoIndex = 0;
+      renderAdminUnitsOrganizer();
+      renderUnitsGrid(units);
+      showToast('Updated cover photo!');
+    };
+
+    function updateBadges() {
+      const pendingCount = bookings.filter((b) => b.status === 'Pending Verification').length;
+      document.getElementById('admin-pending-badge').textContent = pendingCount;
+      document.getElementById('guest-booking-badge').textContent = bookings.length;
+    }
+  </script>
+</body>
+</html>
